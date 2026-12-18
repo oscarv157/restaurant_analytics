@@ -1,8 +1,12 @@
 # import pandas as pd
 # from tabulate import tabulate
 # import re
-# from pathlib import Path
+from pathlib import Path
 # from rapidfuzz import process, fuzz
+from folder_check import usb_move
+from restaurant_analytics_sub.folder_check import source_dir
+
+
 #
 #
 # # this was to print out all files in the directory
@@ -60,3 +64,11 @@
 #
 #     if response == 1:
 #         spell_fix
+
+# def test_usb_file():
+#     source_dir = Path("/Volumes/ESD-USB/Restaurant Sales Data")
+#     usb_move()
+#     if usb_move():
+#         print("END of test")
+#
+# test_usb_file()

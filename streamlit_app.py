@@ -1,7 +1,6 @@
-import pandas as pd
 import streamlit as st
 import plotly.express as px
-import analysis
+from restaurant_analytics_sub import analysis
 from translations_rest import translations_rest
 
 

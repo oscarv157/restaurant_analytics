@@ -7,14 +7,14 @@ import json
 """This file will clean up the csv file with the combined restaurant data """
 
 input_file = Path("data_files/combined_datafiles/combined_data.csv")
-spell_file = "data_files/clean_data_files/spell_fix.json"
+spell_file = Path("data_files/clean_data_files/spell_fix.json")
+output_file = Path("data_files/clean_data_files/clean_data.csv")
 
-output_file = "data_files/clean_data_files/clean_data.csv"
-file_path = Path(output_file)
-file_path.parent.mkdir(parents=True, exist_ok=True)
-file_path.touch(exist_ok=True)
+# file_path = Path(output_file)
+# file_path.parent.mkdir(parents=True, exist_ok=True)
+# file_path.touch(exist_ok=True)
 
-df = pd.read_csv(input_file)
+# df = pd.read_csv(input_file)
 # print(df.head())
 # print(df['item'])
 # print(df['item'].nunique())
@@ -31,7 +31,7 @@ def name_clean(df):
     print("Items legibility check")
     return df
 
-name_clean(df)
+# name_clean(df)
 # print(df)
 def spell_check(df):
     """This checks for any names that are similarly spelled. Some of these are misspelt,
@@ -47,9 +47,6 @@ def spell_check(df):
             if match_name != i and score >= 89.65:  # change to 89.65 w/ some exceptions. was at 80
                 possible_dups.append((i, match_name, score))
 
-    # for k in possible_dups:
-    #     print(k)
-
     dupli_name = pd.DataFrame(possible_dups, columns=["name 1", "name 2", "score"])
     dupli_name = dupli_name.sort_values('score', ascending=False)
     # print(dupli_name)
@@ -61,7 +58,7 @@ def spell_check(df):
     print("Spell Check complete")
     return dupli_name
 
-duple_list = spell_check(df)
+# duple_list = spell_check(df)
 
 def spelling_list(dupli_name):
     """This function takes the dataframe of the spell_check names and lets user pick the correct spelling"""
@@ -100,35 +97,59 @@ def spelling_list(dupli_name):
 
 #spelling_list(duple_list) #dictionary already has the list to fix
 
-def spell_adjust():
+def spell_adjust(df):
     """This replaces the misspelt word for the proper one according to the menu"""
+
+    if not spell_file.exists():
+        print("No spell_fix file found. Skipping spelling fixes")
+        return df
+
     with open(spell_file, "r") as file:
         data = json.load(file)
     # print(data)
     df['item'] = df['item'].replace(data)
     # print(df['item'].nunique())
     print("Misspelt items fixed")
+    return df
 
-spell_adjust()
+# spell_adjust()
 
-comb_df = df.groupby(['week_start','week_end','hour','item'],as_index=False).agg({
-    'quantity': 'sum',
-    'price': 'sum'
-}) #combining the repeated now fixed repeated item names
-print("Repeated items merged")
+def run(review_spelling = False):
 
-comb_df = comb_df[~comb_df['item'].str.contains('==', na=False)] ##removing the == filler items
-comb_df = comb_df[~comb_df['item'].str.contains('Cant', na=False)] # all of these remove the specified string
-comb_df = comb_df[~comb_df['item'].str.contains('to go', case = False, na=False)]
-comb_df = comb_df[~comb_df['item'].str.contains('mesa', case = False, na=False)]
-comb_df = comb_df[~comb_df['item'].str.contains('Resumen De La Hora', case = False, na=False)]
-print("Filler items removed")
+    if not input_file.exists():
+        print(f"{input_file} not found.")
+        return False
 
+    output_file.parent.mkdir(parents=True, exist_ok= True)
+    df = pd.read_csv(input_file)
+    df = name_clean(df)
+
+    if review_spelling:
+        spelling_list(spell_check(df))
+    df = spell_adjust(df)
+
+    comb_df = df.groupby(['week_start','week_end','hour','item'],as_index=False).agg({
+        'quantity': 'sum',
+        'price': 'sum'
+    }) #combining the repeated/now fixed repeated item names
+    print("Repeated items merged")
+
+    comb_df = comb_df[~comb_df['item'].str.contains('==', na=False)] ##removing the == filler items
+    comb_df = comb_df[~comb_df['item'].str.contains('Cant', na=False)] # all of these remove the specified string
+    comb_df = comb_df[~comb_df['item'].str.contains('to go', case = False, na=False)]
+    comb_df = comb_df[~comb_df['item'].str.contains('mesa', case = False, na=False)]
+    comb_df = comb_df[~comb_df['item'].str.contains('Resumen De La Hora', case = False, na=False)]
+    print("Filler items removed")
+
+    comb_df.to_csv(output_file,index = True)
+    print(f"Saved {len(comb_df)} rows to {output_file}")
 
 # df.to_csv(output_file,index = False)
 
-for item in input_file.iterdir(): #this removes files from base source to avoid future duplicates
-    item.unlink()
+# for item in input_file.iterdir(): #this removes files from base source to avoid future duplicates
+#     item.unlink()
+#
 
-comb_df.to_csv(output_file,index = True)
+if __name__ == "__main__":
+    run(review_spelling=False)
 
